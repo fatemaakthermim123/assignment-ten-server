@@ -1,16 +1,29 @@
 import express, { type Express, type Request, type Response } from 'express';
+import cors from 'cors';
+import { env } from './config/env.ts';
 import router from './routes/index.ts';
+import { errorHandler, notFound } from './middleware/errorHandler.ts';
 
 
 
 const app: Express = express();
  
 
-app.use('/api/v1', router); 
+app.use(cors({
+  origin: env.clientOrigin,
+  allowedHeaders: ['Authorization', 'Content-Type'],
+}));
+
+app.use(express.json());
 
 app.get('/', (req: Request, res: Response) => {
-  res.send('Hello greenbasket');
+  res.json({ message: 'GreenBasket API running' });
 });
   
+
+app.use('/api', router);
+
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
