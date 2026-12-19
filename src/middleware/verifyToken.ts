@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb';
 import { env } from '../config/env.ts';
 import { HttpError } from '../lib/httpError.ts';
 import { userCollection, type SafeUser } from '../modules/user/user.model.ts';
-
+import '../types/express-user.ts';
 const jwks = createRemoteJWKSet(new URL('/api/auth/jwks', env.clientOrigin));
 
 export async function verifyToken(
