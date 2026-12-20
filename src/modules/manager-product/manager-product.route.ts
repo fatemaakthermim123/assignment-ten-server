@@ -12,4 +12,32 @@ managerProductRouter.get(
   managerProductController.listStoreProducts,
 );
 
+managerProductRouter.post(
+  '/',
+  verifyToken,
+  requireRole('manager'),
+  managerProductController.createProduct,
+);
+
+managerProductRouter.get(
+  '/:id',
+  verifyToken,
+  requireRole('manager'),
+  managerProductController.getStoreProduct,
+);
+
+managerProductRouter.patch(
+  '/:id',
+  verifyToken,
+  requireRole('manager'),
+  managerProductController.updateStoreProduct,
+);
+
+managerProductRouter.delete(
+  '/:id',
+  verifyToken,
+  requireRole('manager'),
+  managerProductController.deleteStoreProduct,
+);
+
 export default managerProductRouter;
