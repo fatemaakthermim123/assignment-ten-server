@@ -14,7 +14,7 @@ app.use(cors({
   allowedHeaders: ['Authorization', 'Content-Type'],
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '3mb' }));
 
 app.get('/', (req: Request, res: Response) => {
   res.json({ message: 'GreenBasket API running' });
