@@ -8,6 +8,8 @@ import cartRouter from "../modules/cart/cart.route.ts";
 import checkoutRouter from "../modules/checkout/checkout.route.ts";
 import paymentRouter from "../modules/payment/payment.route.ts";
 import customerOrderRouter from "../modules/customer-order/customer-order.route.ts";
+import { customerDashboardRouter, managerDashboardRouter } from "../modules/dashboard/dashboard.route.ts";
+import adminRouter from "../modules/admin/admin.route.ts";
 import managerOrderRouter from "../modules/manager-order/manager-order.route.ts";
 
 const router= Router();
@@ -21,7 +23,10 @@ router.use("/manager/products", managerProductRouter);
 router.use("/cart", cartRouter);
 router.use("/checkout", checkoutRouter);
 router.use("/payments", paymentRouter);
+router.use("/customer/dashboard", customerDashboardRouter);
 router.use("/customer", customerOrderRouter);
+router.use("/admin", adminRouter);
+router.use("/manager/dashboard", managerDashboardRouter);
 router.use("/manager/orders", managerOrderRouter);
 
 export default router;

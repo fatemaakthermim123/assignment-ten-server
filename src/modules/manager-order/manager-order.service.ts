@@ -22,7 +22,7 @@ export type ManagerOrderItem = Pick<
   | 'orderStatus'
   | 'items'
   | 'deliveryAddress'
-> & { customerName: string };
+> & { _id: string; customerName: string };
 
 export type ManagerOrderPage = {
   items: ManagerOrderItem[];
@@ -67,7 +67,7 @@ async function listOrders(
           { $limit: query.limit },
           {
             $project: {
-              _id: 0,
+              _id: { $toString: '$_id' },
               orderNumber: 1,
               customerName: 1,
               createdAt: 1,

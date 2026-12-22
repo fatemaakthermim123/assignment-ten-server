@@ -18,7 +18,7 @@ export type CustomerOrderItem = Pick<
   | 'orderStatus'
   | 'paymentMethod'
   | 'items'
-> & { storeName: string };
+> & { _id: string; storeName: string };
 
 export type CustomerOrderPage = {
   items: CustomerOrderItem[];
@@ -63,7 +63,7 @@ async function listOrders(
           { $limit: query.limit },
           {
             $project: {
-              _id: 0,
+              _id: { $toString: '$_id' },
               orderNumber: 1,
               storeName: 1,
               createdAt: 1,
