@@ -19,10 +19,10 @@ export type CustomerDashboard = {
 
 export type ManagerDashboard = {
   totalProducts: number;
-  availableProducts: number;
-  lowStockProducts: number;
-  outOfStockProducts: number;
-  lowStockList: Array<{ name: string; stock: number }>;
+  available: number;
+  lowStock: number;
+  outOfStock: number;
+  lowStockProducts: Array<{ name: string; stock: number }>;
   totalOrders: number;
   pendingOrders: number;
   completedOrders: number;
@@ -115,10 +115,10 @@ async function getManagerDashboard(storeId: ObjectId): Promise<ManagerDashboard>
             $group: {
               _id: null,
               totalProducts: { $sum: 1 },
-              availableProducts: {
+              available: {
                 $sum: { $cond: [{ $gt: ['$stock', 0] }, 1, 0] },
               },
-              lowStockProducts: {
+              lowStock: {
                 $sum: {
                   $cond: [
                     {
@@ -129,19 +129,17 @@ async function getManagerDashboard(storeId: ObjectId): Promise<ManagerDashboard>
                   ],
                 },
               },
-              outOfStockProducts: {
+              outOfStock: {
                 $sum: { $cond: [{ $eq: ['$stock', 0] }, 1, 0] },
               },
             },
           },
           { $project: { _id: 0 } },
         ],
-        lowStockList: [
+        lowStockProducts: [
           {
             $match: {
-              $expr: {
-                $and: [{ $gt: ['$stock', 0] }, { $lte: ['$stock', '$lowStockThreshold'] }],
-              },
+              $expr: { $lte: ['$stock', '$lowStockThreshold'] },
             },
           },
           { $sort: { stock: 1, name: 1 } },
@@ -160,12 +158,9 @@ async function getManagerDashboard(storeId: ObjectId): Promise<ManagerDashboard>
 
   const [result] = await productCollection.aggregate<Document>(pipeline).toArray();
   const stats = result?.stats?.[0] ?? {};
-  const lowStockList = result?.lowStockList ?? [];
+  const lowStockProducts = result?.lowStockProducts ?? [];
 
-  const orderMatch: Document = {
-    storeId,
-    $nor: [{ paymentMethod: 'stripe', paymentStatus: 'unpaid' }],
-  };
+  const orderMatch: Document = { storeId };
 
   const start = new Date();
   start.setDate(start.getDate() - 7);
@@ -176,6 +171,11 @@ async function getManagerDashboard(storeId: ObjectId): Promise<ManagerDashboard>
     {
       $facet: {
         summary: [
+          {
+            $match: {
+              $nor: [{ paymentMethod: 'stripe', paymentStatus: 'unpaid' }],
+            },
+          },
           {
             $group: {
               _id: null,
@@ -196,7 +196,22 @@ async function getManagerDashboard(storeId: ObjectId): Promise<ManagerDashboard>
           { $project: { _id: 0 } },
         ],
         statusChart: [
-          { $group: { _id: '$orderStatus', count: { $sum: 1 } } },
+          {
+            $addFields: {
+              status: {
+                $switch: {
+                  branches: [
+                    {
+                      case: { $eq: [{ $toLower: '$orderStatus' }, 'ready for delivery'] },
+                      then: 'Ready for Delivery',
+                    },
+                  ],
+                  default: '$orderStatus',
+                },
+              },
+            },
+          },
+          { $group: { _id: '$status', count: { $sum: 1 } } },
           { $project: { _id: 0, status: '$_id', count: 1 } },
           { $sort: { status: 1 } },
         ],
@@ -232,13 +247,10 @@ async function getManagerDashboard(storeId: ObjectId): Promise<ManagerDashboard>
 
   return {
     totalProducts: typeof stats.totalProducts === 'number' ? stats.totalProducts : 0,
-    availableProducts:
-      typeof stats.availableProducts === 'number' ? stats.availableProducts : 0,
-    lowStockProducts:
-      typeof stats.lowStockProducts === 'number' ? stats.lowStockProducts : 0,
-    outOfStockProducts:
-      typeof stats.outOfStockProducts === 'number' ? stats.outOfStockProducts : 0,
-    lowStockList,
+    available: typeof stats.available === 'number' ? stats.available : 0,
+    lowStock: typeof stats.lowStock === 'number' ? stats.lowStock : 0,
+    outOfStock: typeof stats.outOfStock === 'number' ? stats.outOfStock : 0,
+    lowStockProducts,
     totalOrders: typeof orderSummary.totalOrders === 'number' ? orderSummary.totalOrders : 0,
     pendingOrders:
       typeof orderSummary.pendingOrders === 'number' ? orderSummary.pendingOrders : 0,

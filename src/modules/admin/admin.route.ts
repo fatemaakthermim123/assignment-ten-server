@@ -11,5 +11,23 @@ adminRouter.get(
   requireRole('admin'),
   adminController.getAdminDashboard,
 );
+adminRouter.get(
+  '/managers',
+  verifyToken,
+  requireRole('admin'),
+  adminController.getManagers,
+);
+adminRouter.patch(
+  '/managers/:id/status',
+  verifyToken,
+  requireRole('admin'),
+  adminController.patchManagerStatus,
+);
+adminRouter.get(
+  '/transactions',
+  verifyToken,
+  requireRole('admin'),
+  adminController.getTransactions,
+);
 
 export default adminRouter;
