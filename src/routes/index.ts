@@ -11,6 +11,7 @@ import customerOrderRouter from "../modules/customer-order/customer-order.route.
 import { customerDashboardRouter, managerDashboardRouter } from "../modules/dashboard/dashboard.route.ts";
 import adminRouter from "../modules/admin/admin.route.ts";
 import managerOrderRouter from "../modules/manager-order/manager-order.route.ts";
+import aiRouter from "../modules/ai/ai.route.ts";
 
 const router= Router();
 
@@ -28,5 +29,6 @@ router.use("/customer", customerOrderRouter);
 router.use("/admin", adminRouter);
 router.use("/manager/dashboard", managerDashboardRouter);
 router.use("/manager/orders", managerOrderRouter);
+router.use("/ai", aiRouter);
 
 export default router;
