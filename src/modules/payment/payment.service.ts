@@ -10,16 +10,15 @@ export type VerifyResult =
   | { paid: true; order: Order }
   | { paid: false };
 
-async function verifyPayment(sessionId: string, userId: ObjectId): Promise<VerifyResult> {
+async function finalizePaidSession(sessionId: string): Promise<Order | null> {
   const session = await stripe.checkout.sessions.retrieve(sessionId);
-
-  const payment = await paymentCollection.findOne({ stripeSessionId: session.id, userId });
-  if (!payment) {
-    throw new HttpError(404, 'Payment not found');
+  if (session.payment_status !== 'paid') {
+    return null;
   }
 
-  if (session.payment_status !== 'paid') {
-    return { paid: false };
+  const payment = await paymentCollection.findOne({ stripeSessionId: session.id });
+  if (!payment) {
+    throw new HttpError(404, 'Payment not found');
   }
 
   const order = await orderCollection.findOne({ _id: payment.orderId });
@@ -39,7 +38,7 @@ async function verifyPayment(sessionId: string, userId: ObjectId): Promise<Verif
   );
 
   if (!updatedPayment) {
-    return { paid: true, order };
+    return null;
   }
 
   const updatedOrder = await orderCollection.findOneAndUpdate(
@@ -60,7 +59,28 @@ async function verifyPayment(sessionId: string, userId: ObjectId): Promise<Verif
     { $set: { items: [], storeId: null, updatedAt: now.toISOString() } },
   );
 
-  return { paid: true, order: updatedOrder ?? order };
+  return updatedOrder ?? order;
+}
+
+async function verifyPayment(sessionId: string, userId: ObjectId): Promise<VerifyResult> {
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+  const payment = await paymentCollection.findOne({ stripeSessionId: session.id, userId });
+  if (!payment) {
+    throw new HttpError(404, 'Payment not found');
+  }
+
+  if (session.payment_status !== 'paid') {
+    return { paid: false };
+  }
+
+  const order = await orderCollection.findOne({ _id: payment.orderId });
+  if (!order) {
+    throw new HttpError(404, 'Order not found');
+  }
+
+  const finalizedOrder = await finalizePaidSession(sessionId);
+  return { paid: true, order: finalizedOrder ?? order };
 }
 
 async function cancelOrder(orderId: ObjectId, userId: ObjectId): Promise<void> {
@@ -81,4 +101,4 @@ async function cancelOrder(orderId: ObjectId, userId: ObjectId): Promise<void> {
   await paymentCollection.updateOne({ orderId: order._id }, { $set: { status: 'failed' } });
 }
 
-export default { verifyPayment, cancelOrder };
+export default { verifyPayment, finalizePaidSession, cancelOrder };
